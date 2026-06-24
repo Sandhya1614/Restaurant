@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> Reservations</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --ember: #C0392B;
+    --ember-dark: #922B21;
+    --gold: #D4A017;
+    --charcoal: #1A1A1A;
+    --smoke: #2C2C2C;
+    --ash: #3D3D3D;
+    --cream: #FAF6F0;
+    --warm-white: #FDFAF6;
+    --muted: #8C8C8C;
+    --veg-green: #2E7D32;
+    --nonveg-red: #B71C1C;
+    --card-bg: #FFFFFF;
+    --border: #EBEBEB;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --shadow-hover: 0 12px 40px rgba(0,0,0,0.14);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--cream);
+    color: var(--charcoal);
+    min-height: 100vh;
+  }
+
+  nav {
+    background: var(--charcoal);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+  }
+  .nav-inner {
+    max-width: 1320px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 64px; gap: 16px;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem; font-weight: 700;
+    color: var(--gold); letter-spacing: 0.04em; white-space: nowrap;
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--ember); }
+  .nav-tabs {
+    display: flex; gap: 4px; list-style: none;
+    background: var(--smoke); border-radius: 40px; padding: 4px;
+  }
+  .nav-tabs li button {
+    background: none; border: none; cursor: pointer;
+    color: #AAA; font-size: 0.82rem; font-weight: 500;
+    padding: 7px 16px; border-radius: 36px; transition: all .2s;
+    white-space: nowrap;
+  }
+  .nav-tabs li button.active, .nav-tabs li button:hover {
+    background: var(--ember); color: #fff;
+  }
+  .nav-cta {
+    background: var(--gold); color: var(--charcoal);
+    border: none; border-radius: 40px;
+    padding: 9px 20px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background .2s;
+  }
+  .nav-cta:hover { background: #F0B429; }
+
+  .hero {
+    background: linear-gradient(135deg, var(--charcoal) 0%, var(--smoke) 50%, #3A1A0A 100%);
+    text-align: center; padding: 60px 24px 48px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 80%, rgba(192,57,43,0.25) 0%, transparent 70%);
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 700;
+    color: #fff; position: relative; line-height: 1.15;
+  }
+  .hero h1 em { color: var(--gold); font-style: normal; }
+  .hero p {
+    color: #BBB; font-size: 1rem; margin-top: 10px;
+    position: relative; letter-spacing: 0.05em;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .menu-controls {
+    max-width: 1320px; margin: 0 auto;
+    padding: 28px 24px 0;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-wrap input {
+    width: 100%; padding: 11px 16px 11px 42px;
+    border: 1.5px solid var(--border); border-radius: 40px;
+    font-size: 0.9rem; background: #fff; outline: none;
+    transition: border-color .2s;
+  }
+  .search-wrap input:focus { border-color: var(--ember); }
+  .search-wrap svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+  }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    background: #fff; border: 1.5px solid var(--border);
+    border-radius: 40px; padding: 7px 16px;
+    font-size: 0.8rem; font-weight: 500; cursor: pointer;
+    transition: all .2s; color: var(--charcoal);
+  }
+  .pill.active { background: var(--ember); border-color: var(--ember); color: #fff; }
+  .pill:hover:not(.active) { border-color: var(--ember); color: var(--ember); }
+
+  .menu-body { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  .cat-section { margin-bottom: 48px; }
+  .cat-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .cat-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem; font-weight: 700; color: var(--charcoal);
+  }
+  .cat-line { flex: 1; height: 1px; background: var(--border); }
+  .cat-count {
+    background: var(--ember); color: #fff;
+    border-radius: 20px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600;
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .dish-card {
+    background: var(--card-bg); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+    transition: transform .22s, box-shadow .22s;
+    display: flex; flex-direction: column;
+  }
+  .dish-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+  .dish-card.hidden { display: none; }
+
+  .dish-img {
+    width: 100%; aspect-ratio: 4/3; object-fit: cover;
+    background: #EEE; display: block;
+  }
+  .dish-img-placeholder {
+    width: 100%; aspect-ratio: 4/3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; background: linear-gradient(135deg, #F5E6D3, #FAD7A0);
+  }
+
+  .dish-body { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .dish-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .dish-name { font-size: 0.95rem; font-weight: 600; color: var(--charcoal); line-height: 1.3; }
+  .veg-badge {
+    flex-shrink: 0; width: 18px; height: 18px;
+    border-radius: 3px; display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+  }
+  .veg-badge.veg { border: 1.5px solid var(--veg-green); }
+  .veg-badge.veg::after {
+    content: ''; width: 8px; height: 8px;
+    background: var(--veg-green); border-radius: 50%;
+  }
+  .veg-badge.nonveg { border: 1.5px solid var(--nonveg-red); }
+  .veg-badge.nonveg::after {
+    content: ''; width: 0; height: 0;
+    border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-bottom: 8px solid var(--nonveg-red); margin-top: 2px;
+  }
+
+  .dish-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+  .dish-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    font-size: 0.68rem; padding: 2px 8px; border-radius: 20px;
+    background: var(--cream); color: var(--ash); font-weight: 500;
+    border: 1px solid var(--border);
+  }
+  .dish-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: auto; padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .dish-price { font-size: 1.05rem; font-weight: 700; color: var(--ember); }
+  .add-btn {
+    background: var(--charcoal); color: #fff;
+    border: none; border-radius: var(--radius-sm);
+    padding: 6px 14px; font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; transition: background .2s;
+  }
+  .add-btn:hover { background: var(--ember); }
+
+  .no-results {
+    text-align: center; padding: 60px 20px; display: none; color: var(--muted);
+  }
+
+  .menu-cards-page { max-width: 1320px; margin: 0 auto; padding: 32px 24px; }
+  .menu-cards-page h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 6px; }
+  .menu-cards-page p { color: var(--muted); margin-bottom: 28px; font-size: 0.9rem; }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 24px;
+  }
+  .menu-card {
+    background: var(--card-bg); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+    transition: transform .22s, box-shadow .22s;
+  }
+  .menu-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+  .mc-img {
+    width: 100%; aspect-ratio: 3/2; object-fit: cover;
+    position: relative; display: block;
+  }
+  .mc-img-wrap { position: relative; }
+  .mc-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(0,0,0,0.65); color: #fff;
+    border-radius: 20px; padding: 3px 10px; font-size: 0.72rem; font-weight: 600;
+    backdrop-filter: blur(4px);
+  }
+  .mc-body { padding: 18px 20px 20px; }
+  .mc-cuisine {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em;
+    color: var(--ember); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .mc-name { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; line-height: 1.3; }
+  .mc-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.55; margin-bottom: 14px; }
+  .mc-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--border); padding-top: 14px;
+  }
+  .mc-price { font-size: 1.1rem; font-weight: 700; color: var(--ember); }
+  .mc-info { font-size: 0.75rem; color: var(--muted); }
+  .load-sentinel { height: 40px; display: flex; align-items: center; justify-content: center; margin-top: 24px; }
+  .loader { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--ember); border-radius: 50%; animation: spin .8s linear infinite; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .booking-page { max-width: 800px; margin: 0 auto; padding: 40px 24px; }
+  .booking-page h2 { font-family: 'Playfair Display', serif; font-size: 2rem; margin-bottom: 6px; }
+  .booking-page > p { color: var(--muted); margin-bottom: 32px; }
+  .booking-steps { display: flex; gap: 0; margin-bottom: 36px; overflow: hidden; border-radius: var(--radius); }
+  .step {
+    flex: 1; text-align: center; padding: 14px 8px;
+    background: var(--border); font-size: 0.78rem; font-weight: 600;
+    color: var(--muted); position: relative;
+  }
+  .step.done { background: var(--ember); color: #fff; }
+  .step.active { background: var(--charcoal); color: #fff; }
+  .step span { display: block; font-size: 1rem; margin-bottom: 2px; }
+
+  .book-form { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+  .form-group label { font-size: 0.83rem; font-weight: 600; color: var(--ash); }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 14px; font-size: 0.9rem; outline: none;
+    font-family: 'Inter', sans-serif; transition: border-color .2s; width: 100%;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--ember); }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+
+  .outlet-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .outlet-card {
+    border: 2px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px 14px; cursor: pointer; transition: all .2s;
+  }
+  .outlet-card.selected { border-color: var(--ember); background: #FEF5F4; }
+  .outlet-card strong { display: block; font-size: 0.85rem; margin-bottom: 2px; }
+  .outlet-card small { font-size: 0.72rem; color: var(--muted); }
+
+  .book-btn {
+    width: 100%; background: var(--ember); color: #fff;
+    border: none; border-radius: 40px;
+    padding: 14px; font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: background .2s; margin-top: 8px;
+  }
+  .book-btn:hover { background: var(--ember-dark); }
+  .book-btn:disabled { background: #CCC; cursor: not-allowed; }
+
+  .success-box { text-align: center; padding: 48px 24px; display: none; }
+  .success-box .tick {
+    width: 64px; height: 64px; background: #E8F5E9; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px; font-size: 1.8rem;
+  }
+  .success-box h3 { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin-bottom: 8px; }
+  .success-box p { color: var(--muted); font-size: 0.9rem; }
+  .booking-ref {
+    display: inline-block; margin-top: 16px;
+    background: var(--charcoal); color: var(--gold);
+    padding: 10px 24px; border-radius: 40px;
+    font-weight: 700; letter-spacing: 0.15em; font-size: 0.9rem;
+  }
+
+  @media(max-width:700px){
+    .form-row, .outlet-cards { grid-template-columns: 1fr; }
+    .nav-tabs li button { font-size: 0.72rem; padding: 6px 10px; }
+    .menu-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  }
+  @media(max-width:480px){
+    .nav-logo { font-size: 1rem; }
+    .nav-cta { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="#">🍽️<span>Restaurant</span></a>
+    <ul class="nav-tabs">
+      <li><button class="active" onclick="showPage('menu',this)">🍽 Menu</button></li>
+      <li><button onclick="showPage('menu-cards',this)">🃏 Menu Cards</button></li>
+      <li><button onclick="showPage('book',this)">📅 Book a Table</button></li>
+    </ul>
+    <button class="nav-cta" onclick="showPage('book',document.querySelector('.nav-tabs button:last-of-type'))">Reserve Now</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>India's Best <em>BBQ Buffet</em> Experience</h1>
+  <p>Grill it your way · Buffet · Live Counters · Chennai &amp; Across India</p>
+</div>
+
+<div id="page-menu" class="page active">
+  <div class="menu-controls">
+    <div class="search-wrap">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search dishes, ingredients…" oninput="filterMenu()">
+    </div>
+    <div class="filter-row" id="filterRow">
+      <button class="pill active" data-filter="all" onclick="setFilter('all',this)">All</button>
+      <button class="pill" data-filter="veg" onclick="setFilter('veg',this)">🟢 Veg</button>
+      <button class="pill" data-filter="nonveg" onclick="setFilter('nonveg',this)">🔴 Non-Veg</button>
+      <button class="pill" data-filter="Indian" onclick="setFilter('Indian',this)">🇮🇳 Indian</button>
+      <button class="pill" data-filter="Chinese" onclick="setFilter('Chinese',this)">🥢 Chinese</button>
+      <button class="pill" data-filter="Continental" onclick="setFilter('Continental',this)">🌍 Continental</button>
+      <button class="pill" data-filter="Starter" onclick="setFilter('Starter',this)">🔥 Starters</button>
+      <button class="pill" data-filter="Main" onclick="setFilter('Main',this)">🍛 Mains</button>
+      <button class="pill" data-filter="Dessert" onclick="setFilter('Dessert',this)">🍮 Desserts</button>
+      <button class="pill" data-filter="Drinks" onclick="setFilter('Drinks',this)">🥤 Drinks</button>
+    </div>
+  </div>
+  <div class="menu-body" id="menuBody"></div>
+  <div class="no-results" id="noResults">
+    <svg width="48" height="48" fill="none" stroke="#999" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <p>No dishes match your search.<br>Try a different keyword or filter.</p>
+  </div>
+</div>
+
+<div id="page-menu-cards" class="page">
+  <div class="menu-cards-page">
+    <h2>Menu Cards</h2>
+    <p>Scroll to explore our full collection — new cards load as you go.</p>
+    <div class="cards-grid" id="cardsGrid"></div>
+    <div class="load-sentinel" id="loadSentinel">
+      <div class="loader" id="loader"></div>
+    </div>
+  </div>
+</div>
+
+<div id="page-book" class="page">
+  <div class="booking-page">
+    <h2>Book a Table</h2>
+    <p>Reserve your spot at Absolute Barbecues — it takes under a minute.</p>
+    <div class="booking-steps">
+      <div class="step active" id="step1"><span>1</span>Choose Outlet</div>
+      <div class="step" id="step2"><span>2</span>Date &amp; Time</div>
+      <div class="step" id="step3"><span>3</span>Your Details</div>
+      <div class="step" id="step4"><span>4</span>Confirm</div>
+    </div>
+    <div class="book-form" id="bookForm">
+      <div id="bookStep1">
+        <div class="form-group">
+          <label>Select City</label>
+          <select id="citySelect" onchange="loadOutlets()">
+            <option value="">— Choose your city —</option>
+            <option>Chennai</option><option>Bangalore</option><option>Hyderabad</option>
+            <option>Mumbai</option><option>Pune</option><option>Noida</option>
+            <option>Gurgaon</option><option>Kolkata</option><option>Vizag</option>
+          </select>
+        </div>
+        <div class="form-group" id="outletWrap" style="display:none">
+          <label>Choose Outlet</label>
+          <div class="outlet-cards" id="outletCards"></div>
+        </div>
+        <button class="book-btn" id="step1Next" onclick="goStep(2)" disabled>Continue →</button>
+      </div>
+      <div id="bookStep2" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="bookDate" min="" onchange="checkStep2()">
+          </div>
+          <div class="form-group">
+            <label>Time Slot</label>
+            <select id="bookTime" onchange="checkStep2()">
+              <option value="">— Select slot —</option>
+              <option>12:00 PM – 3:00 PM (Lunch)</option>
+              <option>7:00 PM – 10:00 PM (Dinner)</option>
+              <option>7:00 PM – 11:00 PM (Late Dinner)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Number of Guests</label>
+          <select id="bookGuests" onchange="checkStep2()">
+            <option value="">— How many? —</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option><option>8</option>
+            <option>9</option><option>10+</option>
+          </select>
+        </div>
+        <button class="book-btn" id="step2Next" onclick="goStep(3)" disabled>Continue →</button>
+      </div>
+      <div id="bookStep3" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="bookName" placeholder="Your name" oninput="checkStep3()">
+          </div>
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="tel" id="bookPhone" placeholder="+91 XXXXX XXXXX" oninput="checkStep3()">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="bookEmail" placeholder="you@email.com" oninput="checkStep3()">
+        </div>
+        <div class="form-group">
+          <label>Special Requests <small style="color:var(--muted);font-weight:400">(optional)</small></label>
+          <textarea id="bookNote" placeholder="Birthday celebration, high chair, dietary restrictions…"></textarea>
+        </div>
+        <button class="book-btn" id="step3Next" onclick="goStep(4)" disabled>Review Booking →</button>
+      </div>
+      <div id="bookStep4" style="display:none">
+        <div style="background:var(--cream);border-radius:var(--radius-sm);padding:20px;margin-bottom:20px;font-size:0.88rem;line-height:2">
+          <div><strong>Outlet:</strong> <span id="sum-outlet"></span></div>
+          <div><strong>Date:</strong> <span id="sum-date"></span></div>
+          <div><strong>Time:</strong> <span id="sum-time"></span></div>
+          <div><strong>Guests:</strong> <span id="sum-guests"></span></div>
+          <div><strong>Name:</strong> <span id="sum-name"></span></div>
+          <div><strong>Mobile:</strong> <span id="sum-phone"></span></div>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:16px">
+          📞 You'll receive a confirmation call/SMS within 30 minutes of booking. Walk-ins available subject to availability.
+        </p>
+        <button class="book-btn" onclick="confirmBooking()">✅ Confirm Reservation</button>
+      </div>
+    </div>
+    <div class="success-box" id="successBox">
+      <div class="tick">🎉</div>
+      <h3>Table Reserved!</h3>
+      <p>Your table at <strong id="conf-outlet"></strong> is confirmed for <strong id="conf-date"></strong> at <strong id="conf-time"></strong>.<br>A confirmation SMS will be sent to your number.</p>
+      <div class="booking-ref" id="conf-ref"></div>
+      <br><br>
+      <button class="book-btn" style="max-width:200px;margin:16px auto 0" onclick="resetBooking()">New Booking</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Unsplash photo URLs mapped to dish names (800x600 food photos)
+const DISH_PHOTOS = {
+  'Tandoori Chicken': 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=800&q=80',
+  'Seekh Kebab': 'https://images.pexels.com/photos/6089827/pexels-photo-6089827.jpeg?w=800&q=80',
+  'Paneer Tikka': 'https://images.pexels.com/photos/33430558/pexels-photo-33430558.jpeg?w=800&q=80',
+  'Crispy Chilli Chicken': 'https://images.pexels.com/photos/33101872/pexels-photo-33101872.jpeg?w=800&q=80',
+  'Veg Spring Rolls': 'https://images.pexels.com/photos/33709307/pexels-photo-33709307.jpeg?w=800&q=80',
+  'Cajun Grilled Prawns': 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=800&q=80',
+  'Bruschetta Trio': 'https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?w=800&q=80',
+  'Fish Amritsari': 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=800&q=80',
+  'Hara Bhara Kebab': 'https://images.pexels.com/photos/11603361/pexels-photo-11603361.jpeg?w=800&q=80',
+  'Honey Garlic Ribs': 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
+  'Dim Sum Basket': 'https://images.unsplash.com/photo-1496116218417-1a781b1c416c?w=800&q=80',
+  'Chicken 65': 'https://images.unsplash.com/photo-1610057099431-d73a1c9d2f2f?w=800&q=80',
+  'Cheese Stuffed Mushrooms': 'https://images.pexels.com/photos/10359397/pexels-photo-10359397.jpeg?w=800&q=80',
+  'Chicken Wings BBQ': 'https://images.unsplash.com/photo-1527477396000-e27163b481c2?w=800&q=80',
+  'Dahi Ke Kebab': 'https://images.pexels.com/photos/2569760/pexels-photo-2569760.jpeg?w=800&q=80',
+  'Prawn Sui Mai': 'https://images.unsplash.com/photo-1496116218417-1a781b1c416c?w=800&q=80',
+  'Aloo Tikki Chaat': 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=800&q=80',
+  'Mutton Galouti': 'https://images.pexels.com/photos/13304044/pexels-photo-13304044.jpeg?w=800&q=80',
+  'Butter Chicken': 'https://images.pexels.com/photos/9609844/pexels-photo-9609844.jpeg?w=800&q=80',
+  'Dal Makhani': 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
+  'Mutton Rogan Josh': 'https://images.pexels.com/photos/14132114/pexels-photo-14132114.jpeg?w=800&q=80',
+  'Paneer Lababdar': 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=800&q=80',
+  'Kung Pao Chicken': 'https://images.unsplash.com/photo-1525755662778-989d0524087e?w=800&q=80',
+  'Mapo Tofu': 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&q=80',
+  'BBQ Grilled Chicken': 'https://images.pexels.com/photos/37076319/pexels-photo-37076319.jpeg?w=800&q=80',
+  'Pasta Arrabiata': 'https://images.unsplash.com/photo-1608756687911-aa1599ab3bd9?w=800&q=80',
+  'Prawn Masala': 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=800&q=80',
+  'Kadai Paneer': 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=800&q=80',
+  'Chicken Biryani': 'https://images.pexels.com/photos/18601877/pexels-photo-18601877.jpeg?w=800&q=80',
+  'Veg Biryani': 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=800&q=80',
+  'Mongolian Beef': 'https://images.pexels.com/photos/26341190/pexels-photo-26341190.jpeg?w=800&q=80',
+  'Hakka Noodles': 'https://images.pexels.com/photos/34899288/pexels-photo-34899288.jpeg?w=800&q=80',
+  'Fried Rice with Chicken': 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=800&q=80',
+  'Mushroom Risotto': 'https://images.pexels.com/photos/28442558/pexels-photo-28442558.jpeg?w=800&q=80',
+  'Lamb Rack – Herb Crust': 'https://images.pexels.com/photos/18330963/pexels-photo-18330963.jpeg?w=800&q=80',
+  'Shahi Kofta Curry': 'https://images.pexels.com/photos/38017797/pexels-photo-38017797.jpeg?w=800&q=80',
+  'Fish Curry – Goan Style': 'https://images.pexels.com/photos/35532828/pexels-photo-35532828.jpeg?w=800&q=80',
+  'Veg Manchurian': 'https://images.pexels.com/photos/31783383/pexels-photo-31783383.jpeg?w=800&q=80',
+  'Gulab Jamun': 'https://images.pexels.com/photos/14610769/pexels-photo-14610769.jpeg?w=800&q=80',
+  'Phirni': 'https://images.pexels.com/photos/4841836/pexels-photo-4841836.jpeg?w=800&q=80',
+  'Chocolate Lava Cake': 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&q=80',
+  'Crème Brûlée': 'https://images.unsplash.com/photo-1470124182917-cc6e71b22ecc?w=800&q=80',
+  'Rasmalai': 'https://images.pexels.com/photos/20446398/pexels-photo-20446398.jpeg?w=800&q=80',
+  'Tiramisu': 'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=800&q=80',
+  'Honey Noodles': 'https://images.pexels.com/photos/28895964/pexels-photo-28895964.jpeg?w=800&q=80',
+  'Mango Kulfi': 'https://images.pexels.com/photos/37607050/pexels-photo-37607050.jpeg?w=800&q=80',
+  'Berry Panna Cotta': 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=800&q=80',
+  'Gajar Ka Halwa': 'https://images.pexels.com/photos/15820609/pexels-photo-15820609.jpeg?w=800&q=80',
+  'Mango Lassi': 'https://images.pexels.com/photos/19943222/pexels-photo-19943222.jpeg?w=800&q=80',
+  'Masala Chaas': 'https://images.pexels.com/photos/15082979/pexels-photo-15082979.jpeg?w=800&q=80',
+  'Classic Lemonade': 'https://images.unsplash.com/photo-1523677011781-c91d1bbe2f9e?w=800&q=80',
+  'Watermelon Cooler': 'https://images.pexels.com/photos/28107534/pexels-photo-28107534.jpeg?w=800&q=80',
+  'Lychee Iced Tea': 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800&q=80',
+  'Virgin Mojito': 'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=800&q=80',
+  'Rose Sherbat': 'https://images.pexels.com/photos/33781524/pexels-photo-33781524.jpeg?w=800&q=80',
+  'Chocolate Milkshake': 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=800&q=80',
+  'Blue Lagoon Mocktail': 'https://images.pexels.com/photos/10986583/pexels-photo-10986583.jpeg?w=800&q=80',
+  'Fresh Fruit Punch': 'https://images.pexels.com/photos/5912011/pexels-photo-5912011.jpeg?w=800&q=80',
+};
+
+// Unsplash photos for menu cards
+const CARD_PHOTOS = [
+  'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=800&q=80',
+  'https://images.pexels.com/photos/6089827/pexels-photo-6089827.jpeg?w=800&q=80',
+  'https://images.pexels.com/photos/9792458/pexels-photo-9792458.jpeg?w=800&q=80',
+  'https://images.pexels.com/photos/30882978/pexels-photo-30882978.jpeg',
+  'https://images.pexels.com/photos/21482824/pexels-photo-21482824.jpeg?w=800&q=80',
+  'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&q=80',
+  'https://images.pexels.com/photos/9068414/pexels-photo-9068414.jpeg?w=800&q=80',
+  'https://images.pexels.com/photos/37030068/pexels-photo-37030068.jpeg?w=800&q=80',
+  'https://images.pexels.com/photos/7340914/pexels-photo-7340914.jpeg?w=800&q=80',
+  'https://images.pexels.com/photos/6065181/pexels-photo-6065181.jpeg?w=800&q=80',
+  'https://images.unsplash.com/photo-1525755662778-989d0524087e?w=800&q=80',
+  'https://images.pexels.com/photos/32814052/pexels-photo-32814052.jpeg?w=800&q=80',
+  'https://images.unsplash.com/photo-1608756687911-aa1599ab3bd9?w=800&q=80',
+  'https://images.pexels.com/photos/28241683/pexels-photo-28241683.jpeg?w=800&q=80',
+  'https://images.pexels.com/photos/5912011/pexels-photo-5912011.jpeg?w=800&q=80',
+  'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&q=80',
+  'https://images.pexels.com/photos/8755349/pexels-photo-8755349.jpeg?w=800&q=80',
+  'https://images.unsplash.com/photo-1496116218417-1a781b1c416c?w=800&q=80',
+  'https://images.pexels.com/photos/31300944/pexels-photo-31300944.jpeg?w=800&q=80',
+  'https://images.pexels.com/photos/7103710/pexels-photo-7103710.jpeg?w=800&q=80',
+];
+
+const MENU = [
+  {cat:'Starter',type:'nonveg',cuisine:'Indian',name:'Tandoori Chicken',price:349,desc:'Chicken legs marinated in yoghurt & smoky tandoori masala, fired in clay oven.',tags:['Spicy','Grilled'],emoji:'🍗'},
+  {cat:'Starter',type:'nonveg',cuisine:'Indian',name:'Seekh Kebab',price:299,desc:'Minced lamb with ginger, green chilli & fresh coriander on skewers.',tags:['Smoky','Classic'],emoji:'🥩'},
+  {cat:'Starter',type:'veg',cuisine:'Indian',name:'Paneer Tikka',price:269,desc:'Cottage cheese cubes marinated in spiced yoghurt, grilled on skewers.',tags:['Veg','Grilled'],emoji:'🧀'},
+  {cat:'Starter',type:'nonveg',cuisine:'Chinese',name:'Crispy Chilli Chicken',price:289,desc:'Golden-fried chicken tossed with bell peppers, chilli & soy glaze.',tags:['Spicy','Crispy'],emoji:'🌶'},
+  {cat:'Starter',type:'veg',cuisine:'Chinese',name:'Veg Spring Rolls',price:199,desc:'Crispy rolls stuffed with glass noodles, cabbage, carrot & mushrooms.',tags:['Crispy','Veg'],emoji:'🥟'},
+  {cat:'Starter',type:'nonveg',cuisine:'Continental',name:'Cajun Grilled Prawns',price:449,desc:'Jumbo prawns rubbed in Cajun spice, grilled with garlic butter & lemon.',tags:['Seafood','Grilled'],emoji:'🦐'},
+  {cat:'Starter',type:'veg',cuisine:'Continental',name:'Bruschetta Trio',price:219,desc:'Toasted sourdough with tomato-basil, mushroom & olive tapenade toppings.',tags:['Light','Baked'],emoji:'🍞'},
+  {cat:'Starter',type:'nonveg',cuisine:'Indian',name:'Fish Amritsari',price:329,desc:'Basa fillet dipped in carom & gram flour batter, deep-fried to perfection.',tags:['Crispy','Seafood'],emoji:'🐟'},
+  {cat:'Starter',type:'veg',cuisine:'Indian',name:'Hara Bhara Kebab',price:199,desc:'Patties of spinach, peas & potato with fresh herbs and chaat masala.',tags:['Healthy','Veg'],emoji:'🥬'},
+  {cat:'Starter',type:'nonveg',cuisine:'Chinese',name:'Honey Garlic Ribs',price:499,desc:'Slow-cooked pork ribs glazed with honey, garlic & five-spice sauce.',tags:['Sweet','Smoky'],emoji:'🍖'},
+  {cat:'Starter',type:'veg',cuisine:'Chinese',name:'Dim Sum Basket',price:249,desc:'Steamed vegetable dumplings with ginger-soy dipping sauce.',tags:['Steamed','Light'],emoji:'🥟'},
+  {cat:'Starter',type:'nonveg',cuisine:'Indian',name:'Chicken 65',price:279,desc:'Deep-fried chicken tempered with curry leaves, red chilli & mustard.',tags:['Spicy','Classic'],emoji:'🍗'},
+  {cat:'Starter',type:'veg',cuisine:'Continental',name:'Cheese Stuffed Mushrooms',price:229,desc:'Button mushrooms loaded with herb cream cheese, baked golden.',tags:['Baked','Cheesy'],emoji:'🍄'},
+  {cat:'Starter',type:'nonveg',cuisine:'Continental',name:'Chicken Wings BBQ',price:319,desc:'Double-sauced wings with smoky BBQ glaze and ranch dip.',tags:['BBQ','Finger Food'],emoji:'🍗'},
+  {cat:'Starter',type:'veg',cuisine:'Indian',name:'Dahi Ke Kebab',price:209,desc:'Hung curd patties with cashews, paneer crumbles & dried fruits.',tags:['Creamy','Mild'],emoji:'🧀'},
+  {cat:'Starter',type:'nonveg',cuisine:'Chinese',name:'Prawn Sui Mai',price:359,desc:'Open-top steamed prawn dumplings with bamboo shoots & sesame oil.',tags:['Steamed','Seafood'],emoji:'🦐'},
+  {cat:'Starter',type:'veg',cuisine:'Indian',name:'Aloo Tikki Chaat',price:169,desc:'Crispy potato patties topped with chutneys, curd & sev.',tags:['Tangy','Street Food'],emoji:'🥔'},
+  {cat:'Starter',type:'nonveg',cuisine:'Indian',name:'Mutton Galouti',price:399,desc:'Melt-in-mouth minced mutton kebabs with 150+ spices, served on ulte-tawe paratha.',tags:['Mughlai','Premium'],emoji:'🥩'},
+  {cat:'Main',type:'nonveg',cuisine:'Indian',name:'Butter Chicken',price:379,desc:'Tender chicken tikka simmered in velvety tomato-cream sauce.',tags:['Mild','Classic'],emoji:'🍛'},
+  {cat:'Main',type:'veg',cuisine:'Indian',name:'Dal Makhani',price:279,desc:'Black lentils slow-cooked overnight with butter & cream.',tags:['Rich','Classic'],emoji:'🫕'},
+  {cat:'Main',type:'nonveg',cuisine:'Indian',name:'Mutton Rogan Josh',price:449,desc:'Kashmiri slow-cooked mutton with Ratanjot, fennel & yoghurt.',tags:['Spicy','Kashmiri'],emoji:'🥩'},
+  {cat:'Main',type:'veg',cuisine:'Indian',name:'Paneer Lababdar',price:309,desc:'Paneer in rich cashew-onion gravy with kasuri methi.',tags:['Creamy','Mughlai'],emoji:'🧀'},
+  {cat:'Main',type:'nonveg',cuisine:'Chinese',name:'Kung Pao Chicken',price:329,desc:'Stir-fried chicken with dried chillies, peanuts & Sichuan pepper.',tags:['Spicy','Chinese'],emoji:'🍗'},
+  {cat:'Main',type:'veg',cuisine:'Chinese',name:'Mapo Tofu',price:269,desc:'Silky tofu in spicy bean paste sauce with Sichuan peppercorn.',tags:['Spicy','Vegan'],emoji:'🫕'},
+  {cat:'Main',type:'nonveg',cuisine:'Continental',name:'BBQ Grilled Chicken',price:419,desc:'Half-chicken marinated in herb brine, grilled over charcoal.',tags:['Grilled','Continental'],emoji:'🍗'},
+  {cat:'Main',type:'veg',cuisine:'Continental',name:'Pasta Arrabiata',price:289,desc:'Penne in fiery tomato sauce with garlic, basil & parmesan.',tags:['Italian','Spicy'],emoji:'🍝'},
+  {cat:'Main',type:'nonveg',cuisine:'Indian',name:'Prawn Masala',price:489,desc:'Jumbo prawns in thick coconut-tomato masala with curry leaves.',tags:['Coastal','Spicy'],emoji:'🦐'},
+  {cat:'Main',type:'veg',cuisine:'Indian',name:'Kadai Paneer',price:299,desc:'Cottage cheese with bell peppers in freshly ground kadai masala.',tags:['Smoky','Spicy'],emoji:'🧀'},
+  {cat:'Main',type:'nonveg',cuisine:'Indian',name:'Chicken Biryani',price:349,desc:'Aged basmati layered with spiced chicken, fried onions & saffron milk.',tags:['Rice','Dum Cooked'],emoji:'🍚'},
+  {cat:'Main',type:'veg',cuisine:'Indian',name:'Veg Biryani',price:299,desc:'Seasonal vegetables & paneer layered with saffron basmati rice.',tags:['Rice','Aromatic'],emoji:'🍚'},
+  {cat:'Main',type:'nonveg',cuisine:'Chinese',name:'Mongolian Beef',price:389,desc:'Crispy beef strips tossed with scallion & sweet-soy hoisin sauce.',tags:['Crispy','Sweet'],emoji:'🥩'},
+  {cat:'Main',type:'veg',cuisine:'Chinese',name:'Hakka Noodles',price:249,desc:'Stir-fried egg noodles with mixed vegetables & soy-chilli sauce.',tags:['Noodles','Indo-Chinese'],emoji:'🍜'},
+  {cat:'Main',type:'nonveg',cuisine:'Chinese',name:'Fried Rice with Chicken',price:279,desc:'Wok-tossed jasmine rice with egg, spring onion & soy.',tags:['Rice','Quick'],emoji:'🍚'},
+  {cat:'Main',type:'veg',cuisine:'Continental',name:'Mushroom Risotto',price:319,desc:'Arborio rice cooked slow with wild mushrooms, white wine & parmesan.',tags:['Creamy','Italian'],emoji:'🍄'},
+  {cat:'Main',type:'nonveg',cuisine:'Continental',name:'Lamb Rack – Herb Crust',price:699,desc:'Frenched lamb rack coated in rosemary-breadcrumb crust, served with jus.',tags:['Premium','Continental'],emoji:'🍖'},
+  {cat:'Main',type:'veg',cuisine:'Indian',name:'Shahi Kofta Curry',price:319,desc:'Paneer-veggie dumplings in silky, nutty Mughlai gravy.',tags:['Mughlai','Creamy'],emoji:'🫕'},
+  {cat:'Main',type:'nonveg',cuisine:'Indian',name:'Fish Curry – Goan Style',price:399,desc:'Pomfret in tangy coconut-kokum gravy with green chillies.',tags:['Coastal','Tangy'],emoji:'🐟'},
+  {cat:'Main',type:'veg',cuisine:'Chinese',name:'Veg Manchurian',price:239,desc:'Fried vegetable balls in Indo-Chinese garlic-soy gravy.',tags:['Indo-Chinese','Spicy'],emoji:'🍲'},
+  {cat:'Dessert',type:'veg',cuisine:'Indian',name:'Gulab Jamun',price:129,desc:'Milk-solid dumplings soaked in rose & cardamom sugar syrup.',tags:['Classic','Sweet'],emoji:'🍮'},
+  {cat:'Dessert',type:'veg',cuisine:'Indian',name:'Phirni',price:149,desc:'Slow-set ground rice pudding flavoured with saffron & pistachios.',tags:['Chilled','Creamy'],emoji:'🍯'},
+  {cat:'Dessert',type:'veg',cuisine:'Continental',name:'Chocolate Lava Cake',price:199,desc:'Warm chocolate fondant with molten centre served with vanilla ice cream.',tags:['Warm','Chocolate'],emoji:'🍫'},
+  {cat:'Dessert',type:'veg',cuisine:'Continental',name:'Crème Brûlée',price:179,desc:'Classic vanilla custard with caramelised toffee crust.',tags:['French','Creamy'],emoji:'🍮'},
+  {cat:'Dessert',type:'veg',cuisine:'Indian',name:'Rasmalai',price:139,desc:'Cottage cheese discs soaked in saffron-cardamom rabdi.',tags:['Classic','Chilled'],emoji:'🍦'},
+  {cat:'Dessert',type:'veg',cuisine:'Continental',name:'Tiramisu',price:189,desc:'Espresso-soaked ladyfingers layered with mascarpone cream & cocoa.',tags:['Italian','Coffee'],emoji:'☕'},
+  {cat:'Dessert',type:'veg',cuisine:'Chinese',name:'Honey Noodles',price:149,desc:'Crispy fried noodles drizzled with honey, sesame & vanilla ice cream.',tags:['Crispy','Sweet'],emoji:'🍯'},
+  {cat:'Dessert',type:'veg',cuisine:'Indian',name:'Mango Kulfi',price:119,desc:'Dense, creamy ice cream infused with Alphonso mango & cardamom.',tags:['Seasonal','Creamy'],emoji:'🥭'},
+  {cat:'Dessert',type:'veg',cuisine:'Continental',name:'Berry Panna Cotta',price:169,desc:'Silky Italian cream dessert topped with mixed berry coulis.',tags:['Light','Italian'],emoji:'🍓'},
+  {cat:'Dessert',type:'veg',cuisine:'Indian',name:'Gajar Ka Halwa',price:129,desc:'Slow-cooked carrot halwa with desi ghee, milk & dry fruits.',tags:['Winter Favourite','Classic'],emoji:'🥕'},
+  {cat:'Drinks',type:'veg',cuisine:'Indian',name:'Mango Lassi',price:99,desc:'Chilled yoghurt drink blended with Alphonso mango pulp.',tags:['Chilled','Sweet'],emoji:'🥭'},
+  {cat:'Drinks',type:'veg',cuisine:'Indian',name:'Masala Chaas',price:69,desc:'Spiced buttermilk with roasted cumin, ginger & fresh mint.',tags:['Cooling','Light'],emoji:'🥛'},
+  {cat:'Drinks',type:'veg',cuisine:'Continental',name:'Classic Lemonade',price:89,desc:'Hand-squeezed lemon with honey, fresh mint & soda.',tags:['Refreshing','Mocktail'],emoji:'🍋'},
+  {cat:'Drinks',type:'veg',cuisine:'Continental',name:'Watermelon Cooler',price:109,desc:'Fresh watermelon blended with basil seeds & black salt.',tags:['Seasonal','Mocktail'],emoji:'🍉'},
+  {cat:'Drinks',type:'veg',cuisine:'Chinese',name:'Lychee Iced Tea',price:119,desc:'Jasmine green tea with lychee syrup, lemon zest & ice.',tags:['Chilled','Fruity'],emoji:'🍵'},
+  {cat:'Drinks',type:'veg',cuisine:'Continental',name:'Virgin Mojito',price:99,desc:'Muddled lime, fresh mint & brown sugar topped with sparkling water.',tags:['Mocktail','Refreshing'],emoji:'🫙'},
+  {cat:'Drinks',type:'veg',cuisine:'Indian',name:'Rose Sherbat',price:79,desc:'Traditional gulkand rose syrup with chilled water & sabja seeds.',tags:['Cooling','Indian'],emoji:'🌹'},
+  {cat:'Drinks',type:'veg',cuisine:'Continental',name:'Chocolate Milkshake',price:149,desc:'Thick Belgian cocoa milkshake with whipped cream & crunch.',tags:['Indulgent','Sweet'],emoji:'🍫'},
+  {cat:'Drinks',type:'veg',cuisine:'Continental',name:'Blue Lagoon Mocktail',price:129,desc:'Blue curacao syrup, lemon juice & lemonade – stunning in a glass.',tags:['Mocktail','Instagram'],emoji:'💙'},
+  {cat:'Drinks',type:'veg',cuisine:'Continental',name:'Fresh Fruit Punch',price:119,desc:'Seasonal fruit juice blend with sparkling water & grenadine.',tags:['Fresh','Party'],emoji:'🍹'},
+];
+
+const CAT_ORDER = ['Starter','Main','Dessert','Drinks'];
+const CAT_LABELS = {Starter:'🔥 Starters',Main:'🍛 Main Course',Dessert:'🍮 Desserts',Drinks:'🥤 Drinks'};
+
+let activeFilter = 'all';
+let activeSearch = '';
+
+function buildMenu(){
+  const body = document.getElementById('menuBody');
+  body.innerHTML = '';
+  CAT_ORDER.forEach(cat => {
+    const items = MENU.filter(d => d.cat === cat);
+    const sec = document.createElement('div');
+    sec.className = 'cat-section';
+    sec.dataset.cat = cat;
+    sec.innerHTML = `
+      <div class="cat-header">
+        <h2 class="cat-title">${CAT_LABELS[cat]}</h2>
+        <div class="cat-line"></div>
+        <span class="cat-count" id="cnt-${cat}">${items.length}</span>
+      </div>
+      <div class="menu-grid" id="grid-${cat}"></div>`;
+    body.appendChild(sec);
+    const grid = sec.querySelector(`#grid-${cat}`);
+    items.forEach((d,i) => grid.appendChild(makeCard(d,i)));
+  });
+}
+
+function makeCard(d,i){
+  const el = document.createElement('div');
+  el.className = 'dish-card';
+  el.dataset.type = d.type;
+  el.dataset.cuisine = d.cuisine;
+  el.dataset.cat = d.cat;
+  el.dataset.name = d.name.toLowerCase();
+  el.dataset.desc = d.desc.toLowerCase();
+  el.dataset.tags = d.tags.join(' ').toLowerCase();
+
+  const photoUrl = DISH_PHOTOS[d.name];
+  const imgHtml = photoUrl
+    ? `<img class="dish-img" src="${photoUrl}" alt="${d.name}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=\\'dish-img-placeholder\\'>${d.emoji}</div>'">`
+    : `<div class="dish-img-placeholder">${d.emoji}</div>`;
+
+  el.innerHTML = `
+    ${imgHtml}
+    <div class="dish-body">
+      <div class="dish-top">
+        <div class="dish-name">${d.name}</div>
+        <div class="veg-badge ${d.type}"></div>
+      </div>
+      <div class="dish-desc">${d.desc}</div>
+      <div class="dish-tags">${d.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="tag">${d.cuisine}</span></div>
+      <div class="dish-footer">
+        <div class="dish-price">₹${d.price}</div>
+        <button class="add-btn">Add +</button>
+      </div>
+    </div>`;
+  return el;
+}
+
+function filterMenu(){
+  activeSearch = document.getElementById('searchInput').value.toLowerCase().trim();
+  const cards = document.querySelectorAll('.dish-card');
+  let total = 0;
+  const catCounts = {};
+  cards.forEach(c => {
+    const matchFilter =
+      activeFilter === 'all' ||
+      c.dataset.type === activeFilter ||
+      c.dataset.cuisine === activeFilter ||
+      (activeFilter === 'Starter' && c.dataset.cat === 'Starter') ||
+      (activeFilter === 'Main' && c.dataset.cat === 'Main') ||
+      (activeFilter === 'Dessert' && c.dataset.cat === 'Dessert') ||
+      (activeFilter === 'Drinks' && c.dataset.cat === 'Drinks');
+    const matchSearch = !activeSearch ||
+      c.dataset.name.includes(activeSearch) ||
+      c.dataset.desc.includes(activeSearch) ||
+      c.dataset.tags.includes(activeSearch) ||
+      c.dataset.cuisine.toLowerCase().includes(activeSearch);
+    const show = matchFilter && matchSearch;
+    c.classList.toggle('hidden', !show);
+    if(show){ total++; catCounts[c.dataset.cat] = (catCounts[c.dataset.cat]||0)+1; }
+  });
+  CAT_ORDER.forEach(cat => {
+    const cnt = catCounts[cat]||0;
+    const el = document.getElementById('cnt-'+cat);
+    const sec = document.querySelector(`.cat-section[data-cat="${cat}"]`);
+    if(el) el.textContent = cnt;
+    if(sec) sec.style.display = cnt ? '' : 'none';
+  });
+  document.getElementById('noResults').style.display = total ? 'none' : 'block';
+}
+
+function setFilter(f, btn){
+  document.querySelectorAll('#filterRow .pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = f;
+  filterMenu();
+}
+
+const CARD_DATA = [
+  {cuisine:'Indian BBQ',name:'Tandoori Platter',desc:'A feast of mixed tandoori starters – chicken, paneer, fish & seekh kebab with mint chutney.',price:'₹699',badge:'Bestseller'},
+  {cuisine:'Grill Special',name:'BBQ Meat Feast',desc:'Chef-curated skewers of lamb, chicken & prawns grilled live at your table.',price:'₹849',badge:'Must Try'},
+  {cuisine:'Indian Curry',name:'Curry Night Combo',desc:'Choice of curry (Butter Chicken / Paneer Lababdar) with naan, rice & dal.',price:'₹499',badge:'Value Meal'},
+  {cuisine:'Coastal Seafood',name:'Seafood Extravaganza',desc:'Chilli prawns, fish tikka & crab masala served with coconut rice.',price:'₹999',badge:'Seasonal'},
+  {cuisine:'Chinese',name:'Chinese Wok Box',desc:'Hakka noodles + Manchurian + Kung Pao chicken served wok-to-table.',price:'₹449',badge:'Quick Serve'},
+  {cuisine:'Dessert',name:'Grand Dessert Platter',desc:'Gulab jamun, kulfi, lava cake & phirni — enough for two sweet souls.',price:'₹349',badge:'Indulgent'},
+  {cuisine:'Continental',name:'Continental Set Lunch',desc:'Soup + bruschetta + grilled chicken / pasta + dessert + mocktail.',price:'₹649',badge:'Work Lunch'},
+  {cuisine:'Celebration',name:'Birthday BBQ Spread',desc:'Custom birthday plate with grilled starters, cake slice & candle.',price:'₹299',badge:'Add-On'},
+  {cuisine:'Mughlai',name:'Royal Mughlai Dinner',desc:'Galouti kebab + Shahi Kofta + Dal Makhani + Laccha Paratha + Phirni.',price:'₹799',badge:'Premium'},
+  {cuisine:'Healthy',name:'Fit & Fresh Bowl',desc:'Quinoa, grilled chicken/tofu, mixed greens, tzatziki & lemon dressing.',price:'₹389',badge:'Healthy'},
+  {cuisine:'Japanese Fusion',name:'Teriyaki Fusion Box',desc:'Teriyaki grilled chicken with steamed rice, edamame & miso soup.',price:'₹549',badge:'New'},
+  {cuisine:'Grill Counter',name:'Live Grill Experience',desc:'Choose your protein & veggies, marinate at the table, grill to your taste.',price:'₹499/person',badge:'Signature'},
+  {cuisine:'Italian',name:'Pasta & Risotto Duo',desc:'Half arrabiata pasta + half mushroom risotto served with garlic bread.',price:'₹419',badge:'Italian Night'},
+  {cuisine:'Indian Veg',name:'Thali of India',desc:'8-item veg thali – paneer, dal, sabzi, pickle, papad, kheer & roti.',price:'₹349',badge:'Complete Meal'},
+  {cuisine:'Drinks & Mocktails',name:'Mocktail Pitcher Deal',desc:'1.5 L pitcher (your choice of Virgin Mojito, Lychee Iced Tea or Fruit Punch).',price:'₹249',badge:'Share'},
+  {cuisine:'Goan Coastal',name:'Goan Fish Thali',desc:'Fish curry, sol kadi, rice, papad, pickle, coconut chutney & gulab jamun.',price:'₹499',badge:'Coastal Special'},
+  {cuisine:'Veg BBQ',name:'Vegetarian Grill Platter',desc:'Paneer tikka, veg seekh, mushroom & corn on the cob with 3 dips.',price:'₹399',badge:'Veg Favourite'},
+  {cuisine:'Dim Sum',name:'Steamed Dim Sum Basket',desc:'12-piece assorted dim sum – veg & chicken – with sweet chilli & soy.',price:'₹299',badge:'Chinese'},
+  {cuisine:'Kids Menu',name:'Junior BBQ Box',desc:'Chicken nuggets, mac & cheese, garlic bread, fruit salad & soft drink.',price:'₹249',badge:'Kids'},
+  {cuisine:'Party Pack',name:'Party Platter for 4',desc:'Starters + mains + dessert + 4 mocktails — ideal for group celebrations.',price:'₹1,799',badge:'Group Deal'},
+];
+
+let cardPage = 0, loadingCards = false;
+const CARDS_PER_PAGE = 6;
+
+function renderCards(){
+  if(loadingCards) return;
+  loadingCards = true;
+  const loader = document.getElementById('loader');
+  loader.style.display = 'block';
+  setTimeout(() => {
+    const grid = document.getElementById('cardsGrid');
+    const slice = CARD_DATA.slice(cardPage*CARDS_PER_PAGE, (cardPage+1)*CARDS_PER_PAGE);
+    slice.forEach((c,idx) => {
+      const photoIdx = (cardPage*CARDS_PER_PAGE + idx) % CARD_PHOTOS.length;
+      const el = document.createElement('div');
+      el.className = 'menu-card';
+      el.innerHTML = `
+        <div class="mc-img-wrap">
+          <img class="mc-img" src="${CARD_PHOTOS[photoIdx]}" alt="${c.name}" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#FAD7A0,#F5E6D3)'">
+          <span class="mc-badge">${c.badge}</span>
+        </div>
+        <div class="mc-body">
+          <div class="mc-cuisine">${c.cuisine}</div>
+          <div class="mc-name">${c.name}</div>
+          <div class="mc-desc">${c.desc}</div>
+          <div class="mc-footer">
+            <div class="mc-price">${c.price}</div>
+            <div class="mc-info">Tap to order</div>
+          </div>
+        </div>`;
+      grid.appendChild(el);
+    });
+    cardPage++;
+    loader.style.display = 'none';
+    loadingCards = false;
+    if(cardPage * CARDS_PER_PAGE >= CARD_DATA.length) {
+      document.getElementById('loadSentinel').innerHTML = '<p style="color:var(--muted);font-size:.8rem">You\'ve seen it all! 🎉</p>';
+    }
+  }, 700);
+}
+
+const sentinelObserver = new IntersectionObserver(entries => {
+  if(entries[0].isIntersecting && cardPage * CARDS_PER_PAGE < CARD_DATA.length) renderCards();
+}, {threshold: 0.1});
+
+let selOutlet = '';
+const OUTLETS = {
+  Chennai: ['Phoenix MarketCity','Ampa Skywalk','Velachery'],
+  Bangalore: ['Indiranagar','Koramangala','Whitefield'],
+  Hyderabad: ['Banjara Hills','Kukatpally','Gachibowli'],
+  Mumbai: ['Andheri West','Powai','Lower Parel'],
+  Pune: ['Viman Nagar','Aundh'],
+  Noida: ['Sector 18','Sector 62'],
+  Gurgaon: ['DLF CyberHub','Sector 29'],
+  Kolkata: ['Park Street','Salt Lake City'],
+  Vizag: ['Dwaraka Nagar'],
+};
+
+function loadOutlets(){
+  const city = document.getElementById('citySelect').value;
+  const wrap = document.getElementById('outletWrap');
+  const cards = document.getElementById('outletCards');
+  if(!city){ wrap.style.display='none'; return; }
+  wrap.style.display='';
+  cards.innerHTML = (OUTLETS[city]||[]).map(o =>
+    `<div class="outlet-card" onclick="pickOutlet('${o} – ${city}',this)">
+      <strong>${o}</strong><small>${city}</small>
+    </div>`).join('');
+  selOutlet='';
+  document.getElementById('step1Next').disabled = true;
+}
+
+function pickOutlet(name, el){
+  document.querySelectorAll('.outlet-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  selOutlet = name;
+  document.getElementById('step1Next').disabled = false;
+}
+
+function checkStep2(){
+  const ok = document.getElementById('bookDate').value &&
+             document.getElementById('bookTime').value &&
+             document.getElementById('bookGuests').value;
+  document.getElementById('step2Next').disabled = !ok;
+}
+function checkStep3(){
+  const ok = document.getElementById('bookName').value.trim() &&
+             document.getElementById('bookPhone').value.trim() &&
+             document.getElementById('bookEmail').value.trim();
+  document.getElementById('step3Next').disabled = !ok;
+}
+
+function goStep(n){
+  [1,2,3,4].forEach(i => {
+    document.getElementById('bookStep'+i).style.display = i===n ? '' : 'none';
+    const stepEl = document.getElementById('step'+i);
+    stepEl.classList.toggle('active', i===n);
+    stepEl.classList.toggle('done', i<n);
+  });
+  if(n===4){
+    document.getElementById('sum-outlet').textContent = selOutlet;
+    document.getElementById('sum-date').textContent = document.getElementById('bookDate').value;
+    document.getElementById('sum-time').textContent = document.getElementById('bookTime').value;
+    document.getElementById('sum-guests').textContent = document.getElementById('bookGuests').value + ' guests';
+    document.getElementById('sum-name').textContent = document.getElementById('bookName').value;
+    document.getElementById('sum-phone').textContent = document.getElementById('bookPhone').value;
+  }
+}
+
+function confirmBooking(){
+  const ref = 'AB' + Math.random().toString(36).substr(2,6).toUpperCase();
+  document.getElementById('conf-outlet').textContent = selOutlet;
+  document.getElementById('conf-date').textContent = document.getElementById('bookDate').value;
+  document.getElementById('conf-time').textContent = document.getElementById('bookTime').value;
+  document.getElementById('conf-ref').textContent = 'Booking Ref: ' + ref;
+  document.getElementById('bookForm').style.display = 'none';
+  document.getElementById('successBox').style.display = 'block';
+}
+
+function resetBooking(){
+  document.getElementById('bookForm').style.display = '';
+  document.getElementById('successBox').style.display = 'none';
+  document.getElementById('citySelect').value = '';
+  document.getElementById('outletWrap').style.display = 'none';
+  document.getElementById('bookDate').value = '';
+  document.getElementById('bookTime').value = '';
+  document.getElementById('bookGuests').value = '';
+  document.getElementById('bookName').value = '';
+  document.getElementById('bookPhone').value = '';
+  document.getElementById('bookEmail').value = '';
+  document.getElementById('bookNote').value = '';
+  selOutlet = '';
+  goStep(1);
+  document.getElementById('step1Next').disabled = true;
+}
+
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-tabs button').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  if(id==='menu-cards' && cardPage===0) {
+    renderCards();
+    sentinelObserver.observe(document.getElementById('loadSentinel'));
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('bookDate').min = today;
+  buildMenu();
+  filterMenu();
+});
+</script>
+</body>
+</html>
